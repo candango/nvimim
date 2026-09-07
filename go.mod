@@ -1,6 +1,6 @@
 module github.com/candango/nvimim
 
-go 1.23
+go 1.25
 
 require (
 	github.com/candango/gopeasant v0.2.9

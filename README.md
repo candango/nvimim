@@ -92,6 +92,27 @@ nvimim install -y stable
 
 ---
 
+### `nvimim uninstall <version>` — Remove an installed version
+
+Removes a locally installed Neovim release. The active version cannot be
+removed; select another installed version first:
+
+```bash
+nvimim uninstall 0.11.4
+```
+
+The command asks for confirmation before deleting the release. Use `-y` to
+skip the prompt:
+
+```bash
+nvimim uninstall -y 0.11.4
+```
+
+The command only removes the installed release directory. Downloaded archive
+files in the cache are kept.
+
+---
+
 ### `nvimim upgrade` — Upgrade to the latest stable
 
 Checks if a newer stable release is available and installs it:

@@ -82,6 +82,121 @@ func (cmd *SetCommand) SetAppOptions(opts *config.AppOptions) {
 	cmd.appOpts = opts
 }
 
+type UninstallCommand struct {
+	Yes     bool   `short:"y" long:"yes" description:"Skip confirmation prompts"`
+	Release string `positional-arg-name:"release" description:"Release version to uninstall"`
+	stdin   io.Reader
+	appOpts *config.AppOptions
+}
+
+func (cmd *UninstallCommand) Usage() string {
+	return "<release>"
+}
+
+func (cmd *UninstallCommand) Execute(args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("uninstall requires exactly one release argument")
+	}
+	cmd.Release = args[0]
+	if !pathx.Exists(cmd.appOpts.Path) {
+		return fmt.Errorf("nvim path does not exist: %s", cmd.appOpts.Path)
+	}
+
+	releasePath, err := installedReleasePath(cmd.appOpts.Path, cmd.Release)
+	if err != nil {
+		return err
+	}
+	releaseInfo, err := os.Lstat(releasePath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return fmt.Errorf("the release %s is not installed", cmd.Release)
+		}
+		return fmt.Errorf("failed to inspect release %s: %w", cmd.Release, err)
+	}
+	if releaseInfo.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("refusing to uninstall symlink release %s", cmd.Release)
+	}
+	if !releaseInfo.IsDir() {
+		return fmt.Errorf("the release %s is not an installed directory", cmd.Release)
+	}
+
+	current, err := isCurrentRelease(cmd.appOpts.Path, releasePath)
+	if err != nil {
+		return err
+	}
+	if current {
+		return fmt.Errorf("cannot uninstall current release %s; set another release first", cmd.Release)
+	}
+
+	if !cmd.Yes {
+		ok, err := prompt(fmt.Sprintf("uninstall %s? (y/n) ", cmd.Release),
+			bufio.NewReader(stdinOrDefault(cmd.stdin)))
+		if err != nil {
+			return fmt.Errorf("failed to read input: %w", err)
+		}
+		if !ok {
+			return nil
+		}
+	}
+
+	if err := os.RemoveAll(releasePath); err != nil {
+		return fmt.Errorf("failed to uninstall release %s: %w", cmd.Release, err)
+	}
+	fmt.Printf("Uninstalled %s.\n", cmd.Release)
+	return nil
+}
+
+func (cmd *UninstallCommand) SetAppOptions(opts *config.AppOptions) {
+	cmd.appOpts = opts
+}
+
+func installedReleasePath(installPath, version string) (string, error) {
+	if version == "" || version == "." || version == ".." || filepath.Base(version) != version {
+		return "", fmt.Errorf("invalid release %q", version)
+	}
+
+	root, err := filepath.Abs(installPath)
+	if err != nil {
+		return "", fmt.Errorf("failed to resolve nvim path: %w", err)
+	}
+	releasePath, err := filepath.Abs(filepath.Join(root, version))
+	if err != nil {
+		return "", fmt.Errorf("failed to resolve release path: %w", err)
+	}
+	relative, err := filepath.Rel(root, releasePath)
+	if err != nil {
+		return "", fmt.Errorf("failed to validate release path: %w", err)
+	}
+	if relative == ".." || strings.HasPrefix(relative, ".."+string(os.PathSeparator)) {
+		return "", fmt.Errorf("invalid release %q", version)
+	}
+	return releasePath, nil
+}
+
+func isCurrentRelease(installPath, releasePath string) (bool, error) {
+	currentPath := filepath.Join(installPath, "current")
+	currentInfo, err := os.Lstat(currentPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return false, nil
+		}
+		return false, fmt.Errorf("failed to inspect current symlink: %w", err)
+	}
+	if currentInfo.Mode()&os.ModeSymlink == 0 {
+		return false, fmt.Errorf("current path is not a symlink: %s", currentPath)
+	}
+
+	currentTarget, err := filepath.EvalSymlinks(currentPath)
+	if err != nil {
+		return false, fmt.Errorf("failed to resolve current symlink: %w", err)
+	}
+	releaseTarget, err := filepath.EvalSymlinks(releasePath)
+	if err != nil {
+		return false, fmt.Errorf("failed to resolve release %s: %w", filepath.Base(releasePath), err)
+	}
+	return filepath.Clean(currentTarget) == filepath.Clean(releaseTarget), nil
+}
+
 func setCurrentRelease(installPath, release string) error {
 	currentPath := filepath.Join(installPath, "current")
 	currentInstalled, err := os.Readlink(currentPath)

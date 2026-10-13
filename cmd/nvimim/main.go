@@ -42,6 +42,11 @@ func main() {
 		"Download and install Neovim binaries directly from official releases. Supports 'latest', 'nightly', or specific version tags.",
 		&cli.InstallCommand{})
 	parser.AddCommand(
+		"uninstall",
+		"Uninstall an installed Neovim version",
+		"Remove a locally installed Neovim release. The active release must be switched before it can be uninstalled.",
+		&cli.UninstallCommand{})
+	parser.AddCommand(
 		"list",
 		"List Neovim installed versions",
 		"List all Neovim versions currently installed and managed by nvimim on this machine.",

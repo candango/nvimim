@@ -184,7 +184,7 @@ nvimim set latest
 |---|---|---|---|
 | `NVIMIM_PATH` | `-p` | Where releases are installed | `~/.nvimim` |
 | `NVIMIM_CACHE_PATH` | `-C` | Cache directory | `~/.cache/nvimim` |
-| `NVIMIM_MIN_RELEASE` | `-r` | Oldest release to show | `0.7.0` |
+| `NVIMIM_MIN_RELEASE` | `-r` | Oldest release to show and install | `0.10.0` |
 | `NVIMIM_CONFIG_DIR` | `-d` | Config file directory | `~/.config/nvimim` |
 
 ---

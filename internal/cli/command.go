@@ -238,6 +238,10 @@ func prompt(question string, r *bufio.Reader) (bool, error) {
 func installRelease(info *release.Info, appOpts *config.AppOptions, stdin io.Reader, yes bool) error {
 	version := info.CleanTagName()
 	cachePath := appOpts.CachePath
+	installPath, err := installedReleasePath(appOpts.Path, version)
+	if err != nil {
+		return err
+	}
 
 	reader := bufio.NewReader(stdinOrDefault(stdin))
 
@@ -310,16 +314,38 @@ func installRelease(info *release.Info, appOpts *config.AppOptions, stdin io.Rea
 		return err
 	}
 	defer gzr.Close()
-	archive.Untar(gzr, filepath.Dir(downloadedFile))
+
+	// Releases share the same archive root, so extracting into a reused
+	// directory would mix files from different versions.
+	extractPath, err := os.MkdirTemp(cachePath, "extract-")
+	if err != nil {
+		spinner.Stop("Extraction failed.")
+		return fmt.Errorf("failed to create extraction directory: %w", err)
+	}
+	defer os.RemoveAll(extractPath)
+	if err := archive.Untar(gzr, extractPath); err != nil {
+		spinner.Stop("Extraction failed.")
+		return fmt.Errorf("failed to extract release %s: %w", version, err)
+	}
+	releasePath := filepath.Join(extractPath, strings.TrimSuffix(downloadedRelease, ".tar.gz"))
+	if !dir.Exists(releasePath) {
+		spinner.Stop("Extraction failed.")
+		return fmt.Errorf("release %s archive does not contain %s", version, filepath.Base(releasePath))
+	}
 	spinner.Stop("Extraction completed.")
 
-	releasePath := strings.ReplaceAll(
-		filepath.Join(cachePath, downloadedRelease), ".tar.gz", "")
 	spinner = NewSpinner("Copying files...")
 	spinner.Start()
-	dir.CopyAll(releasePath, filepath.Join(appOpts.Path, version))
+	if err := os.RemoveAll(installPath); err != nil {
+		spinner.Stop("Installation failed.")
+		return fmt.Errorf("failed to remove previous installation of %s: %w", version, err)
+	}
+	if err := dir.CopyAll(releasePath, installPath); err != nil {
+		spinner.Stop("Installation failed.")
+		return fmt.Errorf("failed to install release %s: %w", version, err)
+	}
 	spinner.Stop("Installation completed.")
-	fmt.Printf("Installed at: %s\n", filepath.Join(appOpts.Path, version))
+	fmt.Printf("Installed at: %s\n", installPath)
 
 	if !yes {
 		ok, err := prompt(fmt.Sprintf("set %s as current? (y/n) ", version), reader)

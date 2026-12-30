@@ -4,7 +4,6 @@ go 1.25
 
 require (
 	github.com/candango/gopeasant v0.2.9
-	github.com/candango/httpok v0.3.0
 	github.com/candango/iook v0.0.3
 	github.com/jessevdk/go-flags v1.6.1
 	github.com/stretchr/testify v1.12.1
@@ -12,6 +11,7 @@ require (
 )
 
 require (
+	github.com/candango/httpok v0.3.0 // indirect
 	github.com/candango/intervalok v0.0.2 // indirect
 	github.com/candango/schedulerok v0.2.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect

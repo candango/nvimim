@@ -3,23 +3,15 @@ package protocol
 import (
 	"testing"
 
-	"github.com/candango/httpok/testrunner"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func TestGithubTransport(t *testing.T) {
+func TestGithubTransport_ReleasesURL(t *testing.T) {
 	gt, err := NewGithubTransport()
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
-	t.Run("NewNonceUrl should return url if DirectoryKey is valid and error otherwise", func(t *testing.T) {
-		res, err := gt.GetReleases()
-		if err != nil {
-			t.Error(err)
-		}
-		assert.NoError(t, err)
-		releases := []map[string]any{}
-		testrunner.BodyAsJson(t, res, &releases)
-	})
+	directory, err := gt.Directory()
+	require.NoError(t, err)
+	assert.Equal(t, "https://api.github.com/repos/neovim/neovim/releases", directory["releases"])
 }

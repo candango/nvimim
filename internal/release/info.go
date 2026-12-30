@@ -34,6 +34,16 @@ func (rs *Releases) Get(release string) (*Info, error) {
 	return nil, fmt.Errorf("release %s does not exists", release)
 }
 
+// CheckMinimum returns an error if version is a semantic version older than
+// minimum. Aliases such as "stable" and "nightly" are always accepted.
+func CheckMinimum(version, minimum string) error {
+	info := Info{TagName: version}
+	if isStableVersion(version) && info.VersionLess(minimum) {
+		return fmt.Errorf("release %s is older than the minimum supported release %s", version, minimum)
+	}
+	return nil
+}
+
 // Installed returns a list of releases that are present in the specified path.
 func (rs *Releases) Installed(path string) []Info {
 	releases := *rs

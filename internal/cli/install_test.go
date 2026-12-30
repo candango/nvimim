@@ -35,6 +35,43 @@ func TestInstallCommand_ReleaseNotFound(t *testing.T) {
 	assert.Error(t, err)
 }
 
+func TestInstallCommand_MinimumRelease(t *testing.T) {
+	name := assetName()
+	if name == "" {
+		t.Skipf("unsupported platform %s/%s", runtime.GOOS, runtime.GOARCH)
+	}
+
+	tests := []struct {
+		name       string
+		version    string
+		minRelease string
+		wantErr    string
+	}{
+		{"older release is rejected", "0.9.5", "0.10.0",
+			"release 0.9.5 is older than the minimum supported release 0.10.0"},
+		{"minimum release is accepted", "0.10.0", "0.10.0", ""},
+		{"lowered minimum accepts older release", "0.9.5", "0.7.0", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			opts := setupAppOpts(t)
+			opts.MinRelease = tt.minRelease
+			mustMkdir(t, opts.Path)
+			mustMkdir(t, opts.CachePath)
+			writeCache(t, opts.CachePath, releasesJSON(tt.version, name, "http://unused", "sha256:unused"))
+
+			// Accepted releases reach the download prompt, which is declined.
+			cmd := &InstallCommand{appOpts: opts, stdin: strings.NewReader("n\n")}
+			err := cmd.Execute([]string{tt.version})
+			if tt.wantErr != "" {
+				assert.EqualError(t, err, tt.wantErr)
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
+}
+
 func TestInstallCommand_DeclineDownload(t *testing.T) {
 	opts := setupAppOpts(t)
 	mustMkdir(t, opts.Path)

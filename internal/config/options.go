@@ -20,7 +20,7 @@ type AppOptions struct {
 	ConfigDir      string `short:"d" long:"config-dir" env:"NVIMIM_CONFIG_DIR" description:"Configuration file directory"`
 	ConfigFileName string `short:"n" long:"config-file-name" env:"NVIMIM_CONFIG_FILE_NAME" default:"nvimim.yml" description:"Configuration file name"`
 	Path           string `short:"p" long:"path" env:"NVIMIM_PATH" description:"Path where Neovim releases are installed"`
-	MinRelease     string `short:"r" long:"min-release" env:"NVIMIM_MIN_RELEASE" default:"0.7.0" description:"Neovim minimal release"`
+	MinRelease     string `short:"r" long:"min-release" env:"NVIMIM_MIN_RELEASE" default:"0.10.0" description:"Neovim minimal release"`
 }
 
 type AppOptionsAware interface {

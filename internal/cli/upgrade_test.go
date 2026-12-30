@@ -102,7 +102,7 @@ func setupAppOpts(t *testing.T) *config.AppOptions {
 	return &config.AppOptions{
 		Path:       filepath.Join(tmp, "nvim"),
 		CachePath:  filepath.Join(tmp, "cache"),
-		MinRelease: "0.7.0",
+		MinRelease: "0.10.0",
 	}
 }
 

@@ -65,6 +65,10 @@ func TestOptions(t *testing.T) {
 	})
 
 	t.Run("should get default values", func(t *testing.T) {
+		// Setenv restores the caller's value; Unsetenv exposes the default.
+		t.Setenv("NVIMIM_MIN_RELEASE", "")
+		os.Unsetenv("NVIMIM_MIN_RELEASE")
+
 		var opts AppOptions
 
 		userConfigDir, err := os.UserConfigDir()
@@ -98,6 +102,7 @@ func TestOptions(t *testing.T) {
 			t.Fatalf("error getting user cache dir: %v", err)
 		}
 		assert.Equal(t, filepath.Join(userHomeDir, ".nvimim"), opts.Path)
+		assert.Equal(t, "0.10.0", opts.MinRelease)
 	})
 
 	t.Run("should create paths if does not exists", func(t *testing.T) {

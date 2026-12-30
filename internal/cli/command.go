@@ -382,6 +382,9 @@ func (cmd *InstallCommand) Execute(args []string) error {
 		return fmt.Errorf("positional argument release was not informed\n")
 	}
 	cmd.Release = args[0]
+	if err := release.CheckMinimum(cmd.Release, cmd.appOpts.MinRelease); err != nil {
+		return err
+	}
 	if !pathx.Exists(cmd.appOpts.CachePath) {
 		return fmt.Errorf("cache path does not exist: %s", cmd.appOpts.CachePath)
 	}

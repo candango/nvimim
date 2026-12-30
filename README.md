@@ -13,7 +13,7 @@ manager.
 
 ## Quick Start
 
-**1. Install nvimim:**
+**1. Install nvimim** (requires Go 1.26 or newer):
 
 ```bash
 go install github.com/candango/nvimim/cmd/nvimim@latest
@@ -52,7 +52,7 @@ Installed versions
 
 Available versions
   0.10.2
-  0.9.5
+  0.10.0
   ...
 ```
 
@@ -89,6 +89,9 @@ Skip all prompts with `-y`:
 ```bash
 nvimim install -y stable
 ```
+
+Installing a version that is already installed replaces its whole directory,
+including any files you added to it.
 
 ---
 
